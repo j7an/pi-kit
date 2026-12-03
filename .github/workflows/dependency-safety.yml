@@ -12,10 +12,8 @@ concurrency:
 
 jobs:
   safety:
-    # Real scan for Dependabot only; every other PR gets the status-only gate
-    # in dependency-safety-non-bot-gate.yml. `pull_request.user.login` is the
-    # spoofing-resistant actor field.
-    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    # Runs on every PR. The reusable workflow scans Dependabot PRs and posts a
+    # neutral `dependency-safety / gate` status for every other author.
     permissions:
       contents: write
       pull-requests: write
