@@ -13,7 +13,7 @@ jobs:
     permissions:
       contents: write # GitHub Release, created by the reusable workflow
       id-token: write # npm trusted publishing; needed on the caller too
-    uses: j7an/shared-workflows/.github/workflows/publish-npm.yml@6050ff0bcc48b3b6b687600d040ee85fe63c07c1 # v4.13.0
+    uses: j7an/shared-workflows/.github/workflows/publish-npm.yml@e9e8d55c8c556322b22c330fec2d974a0f17c04e # v4.13.1
     with:
       tag: ${{ github.ref_name }}
       package-name: "@pi-kit/shared"

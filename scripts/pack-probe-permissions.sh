@@ -35,6 +35,7 @@ export default function (pi) {
 }
 NODE
 
+# stdout is the RPC stream; Pi writes its diagnostics to stderr.
 # Pi shuts down on stdin EOF without waiting for the agent, so hold stdin open
 # until the run ends, or 60 seconds pass.
 # shellcheck disable=SC2094 # Intentional: poll Pi's output while stdin stays open.
@@ -53,15 +54,16 @@ NODE
   "$work/consumer/node_modules/.bin/pi" --no-extensions \
     -e ./node_modules/@pi-kit/permissions \
     -e ./probe.mjs \
-    --offline --no-session --mode rpc > "$work/pi-out.txt" 2>&1 || {
+    --offline --no-session --mode rpc > "$work/pi-out.txt" 2> "$work/pi-err.txt" || {
       echo "pi exited non-zero while running the packed extension probe" >&2
-      cat "$work/pi-out.txt" >&2
+      cat "$work/pi-err.txt" "$work/pi-out.txt" >&2
       exit 1
     }
 
-if ! node - "$work/pi-out.txt" <<'NODE'
+if ! node - "$work/pi-out.txt" "$work/pi-err.txt" <<'NODE'
 const { readFileSync } = require("node:fs");
 const output = readFileSync(process.argv[2], "utf8");
+const errors = readFileSync(process.argv[3], "utf8");
 const events = output.trim().split(/\r?\n/).map((line) => JSON.parse(line));
 const response = events.some(
   (event) => event.id === "probe" && event.type === "response" && event.command === "get_state" && event.success === true,
@@ -78,13 +80,13 @@ const blocked = events.some(
 );
 // Pi exits 0 when stdin closes at the timeout, so a run that never ended must fail here.
 const ended = events.some((event) => event.type === "agent_end");
-if (!response || !status || !blocked || !ended || /error loading extension|failed to load extension|cannot find module/i.test(output)) {
+if (!response || !status || !blocked || !ended || /error loading extension|failed to load extension|cannot find module/i.test(output + errors)) {
   console.error(`packed extension RPC probe failed: get_state=${response}, setStatus=${status}, blocked=${blocked}, ended=${ended}`);
   process.exit(1);
 }
 NODE
 then
-  cat "$work/pi-out.txt" >&2
+  cat "$work/pi-err.txt" "$work/pi-out.txt" >&2
   exit 1
 fi
 
