@@ -29,6 +29,7 @@ export default function (pi) {
 }
 NODE
 
+# stdout is the RPC stream; Pi writes its diagnostics to stderr.
 # Hold stdin open until the agent finishes: Pi exits immediately on EOF.
 # shellcheck disable=SC2094 # Intentional: poll Pi's output while stdin stays open.
 {
@@ -46,15 +47,16 @@ NODE
   "$work/consumer/node_modules/.bin/pi" --no-extensions \
     -e ./node_modules/@pi-kit/rewind \
     -e ./probe.mjs \
-    --offline --no-session --mode rpc > "$work/pi-out.txt" 2>&1 || {
+    --offline --no-session --mode rpc > "$work/pi-out.txt" 2> "$work/pi-err.txt" || {
       echo "pi exited non-zero while running the packed extension probe" >&2
-      cat "$work/pi-out.txt" >&2
+      cat "$work/pi-err.txt" "$work/pi-out.txt" >&2
       exit 1
     }
 
-if ! node - "$work/pi-out.txt" "$work/pi-home/pi-kit-rewind/blobs" <<'NODE'
+if ! node - "$work/pi-out.txt" "$work/pi-home/pi-kit-rewind/blobs" "$work/pi-err.txt" <<'NODE'
 const { readFileSync, readdirSync } = require("node:fs");
 const output = readFileSync(process.argv[2], "utf8");
+const errors = readFileSync(process.argv[4], "utf8");
 const events = output.trim().split(/\r?\n/).map((line) => JSON.parse(line));
 const command = events.some(
   (event) => event.id === "commands" && event.type === "response" && event.command === "get_commands" && event.success === true &&
@@ -66,7 +68,7 @@ const write = events.some(
 let blobs = false;
 try { blobs = readdirSync(process.argv[3]).length > 0; } catch {}
 const ended = events.some((event) => event.type === "agent_end");
-const loaded = !/error loading extension|failed to load extension|cannot find module/i.test(output);
+const loaded = !/error loading extension|failed to load extension|cannot find module/i.test(output + errors);
 if (!command || !write || !blobs || !ended || !loaded) {
   console.error(`packed extension RPC probe failed: rewind=${command}, write=${write}, blobs=${blobs}, ended=${ended}, loaded=${loaded}`);
   process.exit(1);
@@ -74,7 +76,7 @@ if (!command || !write || !blobs || !ended || !loaded) {
 console.log(`packed extension RPC probe passed: rewind=${command}, write=${write}, blobs=${blobs}, ended=${ended}, loaded=${loaded}`);
 NODE
 then
-  cat "$work/pi-out.txt" >&2
+  cat "$work/pi-err.txt" "$work/pi-out.txt" >&2
   exit 1
 fi
 
