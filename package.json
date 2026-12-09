@@ -22,5 +22,5 @@
     "typebox": "1.4.7",
     "typescript": "7.0.2"
   },
-  "packageManager": "pnpm@12.24.0"
+  "packageManager": "pnpm@12.27.0"
 }
