@@ -14,12 +14,12 @@
     "check": "pnpm typecheck && pnpm lint && pnpm knip && pnpm test"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.11",
     "@earendil-works/pi-coding-agent": "1.7.0",
     "@earendil-works/pi-tui": "1.7.0",
-    "@types/node": "26.6.11",
-    "knip": "6.49.0",
-    "typebox": "1.4.7",
+    "@types/node": "26.6.12",
+    "knip": "6.56.0",
+    "typebox": "1.4.9",
     "typescript": "7.0.2"
   },
   "packageManager": "pnpm@12.27.0"
